@@ -1,0 +1,19 @@
+{
+  "name": "devtrace",
+  "productName": "DevTrace",
+  "private": true,
+  "version": "1.0.0",
+  "description": "本地 TXT 阅读工作区",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "set ELECTRON_RUN_AS_NODE=& electron .",
+    "test": "node --test tests/library.test.cjs",
+    "e2e": "node tests/desktop.cjs",
+    "build": "node build.cjs"
+  },
+  "devDependencies": {
+    "@vscode/codicons": "^0.0.40",
+    "electron": "45.2.3",
+    "playwright-core": "^1.55.0"
+  }
+}

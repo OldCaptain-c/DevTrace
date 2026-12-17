@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; connect-src 'none'"
+    />
+    <title>DevTrace</title>
+    <link rel="stylesheet" href="../node_modules/@vscode/codicons/dist/codicon.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="reader.js"></script>
+    <script defer src="editor.js"></script>
+    <script defer src="controls.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg width="23" height="24" viewBox="0 0 28 28" aria-hidden="true">
+        <path fill="#389fff" d="M2 6 6 3l13 11L6 25l-4-3 10-8Z" />
+        <path fill="#72cbff" d="m11 6 4-3 12 11-12 11-4-3 10-8Z" />
+      </svg>
+      <strong>DevTrace</strong>
+      <div id="commands">
+        <button data-act="quick">
+          <i class="codicon codicon-search"></i>搜索书籍或章节<kbd>Ctrl P</kbd>
+        </button>
+      </div>
+      <div class="push"></div>
+      <button data-act="side" data-icon="layout-sidebar-left" title="切换侧边栏 (Ctrl+B)"></button>
+      <button data-act="focus" data-icon="layout-centered" title="专注阅读 (F8)"></button>
+      <button data-act="compact" data-icon="window" title="切换置顶小窗 (F9)"></button>
+    </header>
+    <div id="workspace">
+      <nav aria-label="活动栏">
+        <button data-panel="tree" data-icon="files" title="资源管理器 (Ctrl+Shift+E)"></button>
+        <button data-panel="search" data-icon="search" title="搜索全文 (Ctrl+F)"></button>
+        <button data-panel="marks" data-icon="bookmark" title="书签"></button>
+        <button data-panel="history" data-icon="history" title="最近阅读"></button>
+        <div class="push"></div>
+        <button data-act="help" data-icon="keyboard-tab" title="键盘快捷键"></button>
+        <button data-act="settings" data-icon="settings-gear" title="阅读设置 (Ctrl+,)"></button>
+      </nav>
+      <aside>
+        <div class="panel-title">
+          <span id="panelName">资源管理器</span>
+          <div class="push"></div>
+          <button data-act="folder" data-icon="folder-opened" title="打开书库文件夹"></button>
+          <button data-act="refresh" data-icon="refresh" title="刷新书库 (Ctrl+R)"></button>
+          <button data-act="collapse" data-icon="collapse-all" title="折叠全部"></button>
+        </div>
+        <section id="tree">
+          <div id="books"></div>
+          <div id="outline"></div>
+        </section>
+        <section id="search" hidden>
+          <input id="query" type="search" placeholder="搜索所有书籍的正文" aria-label="搜索全文" />
+          <div id="results"></div>
+        </section>
+        <section id="marks" hidden></section>
+        <section id="history" hidden></section>
+        <div id="grip"></div>
+      </aside>
+      <main>
+        <div id="tabs">
+          <div id="tabList"></div>
+          <div class="push"></div>
+          <button data-act="play" data-icon="play" title="自动滚动 (F5)"></button>
+          <button data-act="mark" data-icon="bookmark" title="切换书签 (Ctrl+D)"></button>
+          <button data-act="settings" data-icon="text-size" title="阅读设置"></button>
+          <button data-act="more" data-icon="ellipsis" title="更多操作"></button>
+        </div>
+        <div id="crumb">
+          <button id="path" data-act="quick"></button>
+          <div class="push"></div>
+          <button data-act="prev" title="上一章 (←)">
+            <i class="codicon codicon-chevron-left"></i>上一章
+          </button>
+          <button data-act="next" title="下一章 (→)">
+            下一章<i class="codicon codicon-chevron-right"></i>
+          </button>
+        </div>
+        <div id="editor">
+          <div id="scroll" tabindex="0" aria-label="阅读区">
+            <article></article>
+            <div id="end"></div>
+          </div>
+          <div id="map" title="点击或拖动定位">
+            <canvas></canvas>
+            <div id="viewport"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <footer>
+      <button data-act="folder" title="打开书库文件夹"><i class="codicon codicon-remote"></i></button>
+      <button data-act="tree" id="statusTitle"></button>
+      <span id="saved"></span>
+      <div class="push"></div>
+      <button data-act="jump" id="percent" title="跳转全书进度 (Ctrl+G)"></button>
+      <button data-act="jump" id="line"></button>
+      <button data-act="encoding" id="encoding"></button>
+      <button data-act="mode" id="mode"></button>
+      <button data-act="help" data-icon="question" title="键盘快捷键"></button>
+    </footer>
+    <dialog><div id="dialogContent"></div></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
