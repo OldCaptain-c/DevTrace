@@ -1,7 +1,26 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const { decode, parse, scan } = require('../src/library.cjs')
+const fs = require('node:fs/promises')
+const os = require('node:os')
+const { decode, parse, scan, installedLibrary } = require('../src/library.cjs')
+
+test('installed edition uses desktop books or creates a separate Documents library', async (t) => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'devtrace-library-'))
+  t.after(() => fs.rm(temp, { recursive: true, force: true }))
+  const desktop = path.join(temp, 'Desktop')
+  const documents = path.join(temp, 'Documents')
+  const books = path.join(desktop, 'books')
+  await fs.mkdir(books, { recursive: true })
+  assert.equal(await installedLibrary(desktop, documents), books)
+  await assert.rejects(fs.stat(documents), { code: 'ENOENT' })
+
+  const newDesktop = path.join(temp, 'NewDesktop')
+  const fallback = path.join(documents, 'DevTrace', 'books')
+  assert.equal(await installedLibrary(newDesktop, documents), fallback)
+  assert.ok((await fs.stat(fallback)).isDirectory())
+  assert.equal(await installedLibrary(newDesktop, documents), fallback)
+})
 
 test('UTF-8, UTF-16 and GBK decoding', () => {
   assert.equal(decode(Buffer.from('小说')).text, '小说')

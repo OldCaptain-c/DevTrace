@@ -37,6 +37,13 @@ function parse(text, file, clean = true) {
   let author = '',
     title = stem
   const chapters = []
+  const volumeHeading =
+    /^(?:[上中下]卷|第[一二三四五六七八九十百零〇\d]+卷)\s+(第[零〇一二三四五六七八九十百千万两\d０-９]+[章回节])(?:\s|$)/
+  const volumeNumbers = new Set()
+  for (const raw of lines) {
+    const hit = raw.trim().match(volumeHeading)
+    if (hit) volumeNumbers.add(hit[1])
+  }
   let current
   function start(name) {
     current = { title: name, lines: [], subheads: [], size: 0 }
@@ -48,7 +55,8 @@ function parse(text, file, clean = true) {
     if (
       clean &&
       (/^-+用户上传之内容(?:开始|结束)-+$/.test(line) ||
-        /^声明：本书为八零电子书\(txt80\.com\)/i.test(line))
+        /^声明：本书为八零电子书\(txt80\.com\)/i.test(line) ||
+        /^-+章节内容开始-+$|^更新时间[:：].*本章字数[:：]|^八零电子书下载网www\.txt80\.com$/i.test(line))
     )
       continue
     const sub = /^<h[1-6]\b/i.test(line)
@@ -57,6 +65,15 @@ function parse(text, file, clean = true) {
       .replaceAll('&nbsp;', ' ')
       .trim()
     if (!line) continue
+    const credit = !current && line.match(/^\[\s*(.+?)\s*\/\s*(.+?)\s*著\s*\]$/)
+    if (credit) {
+      author = credit[2]
+      continue
+    }
+    if (!current && /^书籍介绍[:：]$/.test(line)) {
+      start('内容简介')
+      continue
+    }
     if (!current && line === stem) {
       title = line
       continue
@@ -65,7 +82,10 @@ function parse(text, file, clean = true) {
       author = line.slice(3).trim()
       continue
     }
-    if (line.length <= 64 && heading.test(line)) {
+    const numbered = line.match(/^(第[零〇一二三四五六七八九十百千万两\d０-９]+[章回节])/)
+    // Some TXT editions repeat a heading inside a volume or refer to it in prose.
+    const repeated = numbered && volumeNumbers.has(numbered[1])
+    if (line.length <= 80 && (volumeHeading.test(line) || (!repeated && heading.test(line)))) {
       start(line)
       continue
     }
@@ -76,6 +96,19 @@ function parse(text, file, clean = true) {
   }
   if (!chapters.length) start(title)
   return { title, author, chapters }
+}
+
+// Installed files can be replaced on upgrade. Keep books outside the app directory.
+async function installedLibrary(desktop, documents) {
+  const existing = path.join(desktop, 'books')
+  try {
+    if ((await fs.stat(existing)).isDirectory()) return existing
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  const fallback = path.join(documents, 'DevTrace', 'books')
+  await fs.mkdir(fallback, { recursive: true })
+  return fallback
 }
 
 // One folder is a series; unrelated stand-alone files can be placed at the root.
@@ -137,4 +170,4 @@ function makeBook(id, volumes) {
   }
   return { id, title, author: volumes[0].author, volumes, size }
 }
-module.exports = { decode, parse, scan }
+module.exports = { decode, parse, scan, installedLibrary }

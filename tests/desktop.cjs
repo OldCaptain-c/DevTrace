@@ -4,12 +4,12 @@ const fs = require('node:fs')
 const os = require('node:os')
 const assert = require('node:assert/strict')
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'devtrace-test-'))
-const executablePath = path.resolve('release/DevTrace.exe')
+const executablePath = path.resolve(process.argv[2] || 'release/DevTrace.exe')
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE
-async function run(test) {
+async function run(test, exe = executablePath) {
   const app = await _electron.launch({
-    executablePath,
+    executablePath: exe,
     env,
     args: ['--user-data-dir=' + profile],
     timeout: 15000,
@@ -112,7 +112,7 @@ async function verify() {
     await p.locator('#marks .result').waitFor()
     await p.locator('body.light').waitFor()
     console.log('Relaunch restored chapter, paragraph, theme and bookmark OK')
-  })
+  }, process.argv[3] ? path.resolve(process.argv[3]) : executablePath)
 }
 verify().catch((e) => {
   console.error(e)

@@ -1,0 +1,302 @@
+main {
+  position: relative;
+}
+#onlineTab {
+  flex: none;
+  gap: 8px;
+  padding-left: 14px;
+  height: 37px;
+}
+.withOnline #tabList .active {
+  box-shadow: none;
+  background: transparent;
+  color: var(--muted);
+}
+.withOnline #tabs > button,
+.withOnline footer #percent,
+.withOnline footer #line,
+.withOnline footer #encoding,
+.withOnline footer #mode,
+.withOnline footer #saved {
+  display: none;
+}
+.withOnline #editor,
+.withOnline #crumb {
+  visibility: hidden;
+}
+#queueNav {
+  position: relative;
+}
+#queueNav.busy:after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  right: 9px;
+  bottom: 9px;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+#online .side-head,
+#onlineNav,
+.catalogLine,
+.toolrow,
+#onlineForm,
+#sourceList label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#online .side-head {
+  padding: 5px 12px 5px 18px;
+  font-weight: 600;
+  font-size: 12px;
+  border-top: 1px solid var(--edge);
+}
+#online .side-head button {
+  width: auto;
+}
+#online > button,
+#queries button {
+  padding: 0 18px;
+  min-height: 32px;
+}
+#manageSources {
+  margin-bottom: 18px;
+  color: var(--blue);
+}
+#site {
+  border-top: 1px solid var(--edge);
+  min-height: 42px !important;
+  font-size: 12px;
+  padding: 0 8px !important;
+  justify-content: center;
+  color: var(--blue);
+}
+#sourceList label {
+  padding: 9px 15px;
+  cursor: pointer;
+}
+#sourceList label:hover,
+.catalogLine:hover {
+  background: var(--hover);
+}
+#catalog input[type='checkbox'],
+#sourceList input {
+  accent-color: var(--accent);
+  height: 15px;
+  width: 15px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+#sourceList small,
+.catalogLine small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+#catalog {
+  position: absolute;
+  inset: 37px 0 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--base);
+  container-type: inline-size;
+}
+#onlineNav {
+  padding: 0 20px;
+  gap: 20px;
+  height: 46px;
+  border-bottom: 1px solid var(--edge);
+  flex-shrink: 0;
+}
+#onlineNav button {
+  height: 100%;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 0 4px;
+}
+#onlineNav .selected {
+  color: var(--paper);
+  box-shadow: inset 0 -2px var(--accent);
+}
+#discovery,
+#jobs,
+#providers {
+  padding: 18px 24px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+#onlineForm {
+  align-items: stretch;
+  gap: 6px;
+}
+#onlineForm #field {
+  width: 84px;
+  flex-shrink: 0;
+}
+#onlineForm #keyword {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 10px;
+}
+#onlineForm button {
+  height: 34px;
+  justify-content: center;
+  width: 90px;
+  flex-shrink: 0;
+}
+#scope,
+#report,
+.helper,
+.metadata,
+.sourceError {
+  line-height: 1.7;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+#report {
+  color: var(--blue);
+}
+#report:empty {
+  display: none;
+}
+#catalog .hint {
+  padding: 14px 0;
+}
+.discoveryIntro {
+  margin: clamp(18px, 12vh, 120px) auto 0;
+  text-align: center;
+  color: var(--muted);
+}
+.discoveryIntro > .codicon {
+  font-size: 48px;
+  color: var(--blue);
+}
+.discoveryIntro h2 {
+  font-weight: 500;
+  color: var(--paper);
+  margin: 12px 0 8px;
+  font-size: 18px;
+}
+.discoveryIntro .toolrow {
+  margin-top: 14px;
+  justify-content: center;
+}
+.discoveryIntro button {
+  color: var(--blue);
+}
+.toolrow {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.catalogLine {
+  padding: 10px 6px;
+  border-top: 1px solid var(--edge);
+  gap: 14px;
+  min-height: 62px;
+}
+.catalogLine > button:not(.bookInfo) {
+  flex-shrink: 0;
+}
+.catalogLine > .codicon {
+  font-size: 19px;
+}
+.catalogLine .bookInfo,
+.jobInfo {
+  min-width: 0;
+  flex: 1;
+  display: block;
+  height: auto;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.bookInfo .label {
+  display: block;
+  font-size: 14px;
+}
+.bookInfo:hover span {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.downloadBtn,
+#moreBooks {
+  color: var(--blue);
+  border: 1px solid var(--edge);
+  padding: 0 10px;
+}
+#moreBooks {
+  margin: 16px auto;
+  display: flex;
+  height: 30px;
+}
+.catalogLine progress {
+  height: 6px;
+  width: min(100%, 320px);
+  accent-color: var(--accent);
+}
+.success {
+  color: var(--green);
+}
+.sourceError {
+  color: #df714e;
+}
+dialog input + input {
+  margin-top: 10px;
+}
+dialog.detail {
+  width: 520px;
+  padding: 20px;
+}
+dialog.detail h2 {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.summary {
+  line-height: 1.85;
+  user-select: text;
+  max-height: 38vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+@container (max-width:560px) {
+  #discovery,
+  #jobs,
+  #providers {
+    padding: 12px;
+  }
+  .catalogLine {
+    gap: 6px;
+  }
+  .detailsBtn {
+    display: none;
+  }
+  #onlineForm #field {
+    width: 68px;
+  }
+  #onlineForm button {
+    width: 65px;
+    padding: 0 5px;
+  }
+  #onlineNav {
+    padding: 0 10px;
+    gap: 12px;
+  }
+  .downloadBtn {
+    padding: 0 5px;
+  }
+}
+@media (max-height: 520px) {
+  nav button {
+    height: 39px;
+  }
+}

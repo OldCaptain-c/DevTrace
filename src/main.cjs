@@ -1,13 +1,28 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
 const path = require('node:path')
-const { scan } = require('./library.cjs')
-const root = app.isPackaged
-  ? path.resolve(path.dirname(process.execPath), '../..')
-  : path.resolve(__dirname, '../..')
+const { scan, installedLibrary } = require('./library.cjs')
+const { registerOnline } = require('./online.cjs')
+const { registerUpdates } = require('./updates.cjs')
+const installed = app.isPackaged && require('../package.json').installedEdition === true
+
+function libraryRoot() {
+  if (!app.isPackaged) return path.resolve(__dirname, '../..')
+  if (!installed)
+    return path.resolve(path.dirname(process.execPath), '../..')
+  return installedLibrary(app.getPath('desktop'), app.getPath('documents'))
+}
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    let root
+    try {
+      root = await libraryRoot()
+    } catch (error) {
+      dialog.showErrorBox('DevTrace 无法打开书库', error.message)
+      app.quit()
+      return
+    }
     const win = new BrowserWindow({
       title: 'DevTrace',
       width: 1360,
@@ -26,6 +41,8 @@ else
       },
     })
     win.removeMenu()
+    registerOnline(require('electron'), win, root)
+    registerUpdates(require('electron'), win, installed)
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     win.webContents.on('will-navigate', (e) => e.preventDefault())
     win.once('ready-to-show', () => win.show())

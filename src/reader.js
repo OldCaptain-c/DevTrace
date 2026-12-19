@@ -72,13 +72,16 @@ function locate(b, id) {
   return b?.chapters.find((c) => c.id === id)
 }
 function defaultChapter(b) {
-  return b.chapters.find((c) => /^第.+[章节回]/.test(c.title)) || b.chapters[0]
+  return b.chapters.find((c) => /^(?:[上中下]卷\s+)?第.+[章节回]/.test(c.title)) || b.chapters[0]
 }
 function label(c) {
   return (c.book.volumes.length > 1 ? c.volume.label + '  /  ' : '') + c.title
 }
 async function load(refresh = false) {
-  if (loading) return
+  if (loading) {
+    loadingAgain = true
+    return
+  }
   loading = true
   try {
     const data = await api.scan({ clean: config.clean, encodings: config.encodings })
@@ -106,7 +109,8 @@ async function load(refresh = false) {
       for (const n of $$('#statusTitle,#line,#percent,#encoding,#saved')) n.textContent = ''
       tree()
     }
-    if (panel !== 'tree') showPanel(panel)
+    if (panel === 'online') onlineUI.refresh()
+    else if (panel !== 'tree') showPanel(panel)
     if (errors.length) toast(errors.join('；'))
     else if (refresh)
       toast(
@@ -121,8 +125,13 @@ async function load(refresh = false) {
     console.error(e)
   } finally {
     loading = false
+    if (loadingAgain) {
+      loadingAgain = false
+      return load()
+    }
   }
 }
+let loadingAgain = false
 function openBook(b, target, pos, query = '') {
   if (!b) return
   remember()
@@ -141,14 +150,17 @@ function openBook(b, target, pos, query = '') {
   tree(true)
   render(pos ?? (target ? null : prev), query)
   if (panel === 'history') recent()
-  area.focus({ preventScroll: true })
+  if (panel !== 'online') area.focus({ preventScroll: true })
 }
 function tabs() {
   $('#tabList').replaceChildren()
   for (const id of config.tabs) {
     const b = lookup(id)
     const t = el('div', 'tab' + (b === book ? ' active' : ''))
-    const open = btn(b.title, null, () => openBook(b))
+    const open = btn(b.title, null, () => {
+      if (panel === 'online') showPanel('tree')
+      openBook(b)
+    })
     open.prepend(icon('markdown', 'blue'))
     t.append(
       open,
@@ -227,6 +239,7 @@ function tree(reveal = false) {
 }
 function showPanel(name, toggle = false) {
   if (toggle && panel === name && !document.body.matches('.hideSide,.focus')) return toggleSide()
+  if (panel === 'online' || name === 'online') onlineUI.visible(name === 'online')
   document.body.classList.remove('hideSide', 'focus')
   panel = name
   for (const s of $$('aside section')) s.hidden = s.id !== name
@@ -236,6 +249,7 @@ function showPanel(name, toggle = false) {
     search: '搜索',
     marks: '书签',
     history: '最近阅读',
+    online: '在线书库',
   }[name]
   $('[data-act=collapse]').hidden = name !== 'tree'
   if (name === 'tree') tree(true)
