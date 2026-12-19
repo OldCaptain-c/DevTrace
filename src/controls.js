@@ -33,6 +33,7 @@ function quick() {
     function item(text, desc, fn) {
       const b = btn(text, null, () => {
         modal.close()
+        if (panel === 'online') showPanel('tree')
         fn()
       })
       b.prepend(icon('symbol-numeric', 'blue'))
@@ -174,6 +175,7 @@ function jump() {
   }
 }
 const shortcuts = [
+  ['在线搜书 / 下载管理', 'Ctrl+Shift+F / Ctrl+J'],
   ['快速打开', 'Ctrl+P'],
   ['全文搜索', 'Ctrl+F'],
   ['跳转进度', 'Ctrl+G'],
@@ -213,6 +215,7 @@ function more() {
     ['full', '切换全屏', 'F11'],
     ['encoding', '以编码重新打开', ''],
     ['help', '键盘快捷键', ''],
+    ['updates', '检查更新', ''],
   ]) {
     const item = btn(text, null, () => {
       modal.close()
@@ -233,6 +236,7 @@ function zoom(amount) {
   toast('字号 ' + config.size)
 }
 const commands = {
+  updates: () => updateUI.open(),
   quick,
   settings,
   encoding,
@@ -258,6 +262,7 @@ const commands = {
   focus: () => document.body.classList.toggle('focus'),
   full: () => api.fullscreen(),
   compact: () => {
+    if (panel === 'online') showPanel('tree')
     compact = !compact
     document.body.classList.toggle('compact', compact)
     api.compact(compact)
@@ -306,6 +311,15 @@ window.addEventListener('keydown', (e) => {
   const control = e.ctrlKey || e.metaKey
   const text = e.target.matches('input,select,textarea')
   const key = e.key.toLowerCase()
+  if (control && !compact && ((e.shiftKey && key === 'f') || key === 'j')) {
+    e.preventDefault()
+    onlineUI.open(key === 'j' ? 'tasks' : 'browse')
+    return
+  }
+  if (panel === 'online' && !control && key !== 'f11') {
+    if (key === 'escape') showPanel('tree')
+    return
+  }
   if (text && key === 'escape') {
     e.preventDefault()
     area.focus()

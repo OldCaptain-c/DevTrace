@@ -2,18 +2,60 @@
   "name": "devtrace",
   "productName": "DevTrace",
   "private": true,
-  "version": "1.0.0",
-  "description": "本地 TXT 阅读工作区",
+  "version": "2.1.0",
+  "description": "本地 TXT 阅读与在线书库",
   "main": "src/main.cjs",
   "scripts": {
     "start": "set ELECTRON_RUN_AS_NODE=& electron .",
-    "test": "node --test tests/library.test.cjs",
+    "test": "node --test tests/library.test.cjs tests/online.test.cjs tests/updates.test.cjs",
+    "e2e:updates": "node tests/updates-desktop.cjs",
+    "e2e:online": "node tests/online-desktop.cjs",
     "e2e": "node tests/desktop.cjs",
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "build:installer": "node build/installer.cjs"
   },
   "devDependencies": {
-    "@vscode/codicons": "^0.0.40",
     "electron": "45.2.3",
+    "electron-builder": "26.15.3",
     "playwright-core": "^1.55.0"
+  },
+  "dependencies": {
+    "@vscode/codicons": "^0.0.40",
+    "cheerio": "1.2.0",
+    "electron-updater": "6.8.11",
+    "ipaddr.js": "2.3.0",
+    "semver": "7.8.6"
+  },
+  "build": {
+    "appId": "com.oldcaptain.devtrace",
+    "publish": {
+      "provider": "github",
+      "owner": "OldCaptain-c",
+      "repo": "DevTrace"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "installedEdition": true
+    },
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "nsis": {
+      "include": "build/installer.nsh",
+      "artifactName": "DevTrace-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "allowElevation": false,
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

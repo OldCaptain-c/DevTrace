@@ -219,6 +219,37 @@ nav button.on {
   color: var(--paper);
   box-shadow: inset 2px 0 var(--accent);
 }
+#updateNav.available {
+  color: var(--blue);
+  position: relative;
+}
+#updateNav.available::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.updates .version {
+  color: var(--muted);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.updates [role=status] {
+  margin: 16px 0 10px;
+  line-height: 1.7;
+}
+.updates progress {
+  accent-color: var(--accent);
+  width: 100%;
+}
+.updates .actions > button:first-child {
+  color: var(--blue);
+  margin-right: auto;
+}
 aside {
   position: relative;
   width: min(var(--side), 40vw);

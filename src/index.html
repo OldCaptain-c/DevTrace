@@ -9,9 +9,12 @@
     <title>DevTrace</title>
     <link rel="stylesheet" href="../node_modules/@vscode/codicons/dist/codicon.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="online.css" />
     <script defer src="reader.js"></script>
     <script defer src="editor.js"></script>
     <script defer src="controls.js"></script>
+    <script defer src="online.js"></script>
+    <script defer src="updates.js"></script>
   </head>
   <body>
     <header>
@@ -36,7 +39,10 @@
         <button data-panel="search" data-icon="search" title="搜索全文 (Ctrl+F)"></button>
         <button data-panel="marks" data-icon="bookmark" title="书签"></button>
         <button data-panel="history" data-icon="history" title="最近阅读"></button>
+        <button data-panel="online" data-icon="globe" title="在线书库 (Ctrl+Shift+F)"></button>
+        <button id="queueNav" data-icon="cloud-download" title="下载管理 (Ctrl+J)"></button>
         <div class="push"></div>
+        <button id="updateNav" data-act="updates" data-icon="arrow-circle-up" title="检查更新"></button>
         <button data-act="help" data-icon="keyboard-tab" title="键盘快捷键"></button>
         <button data-act="settings" data-icon="settings-gear" title="阅读设置 (Ctrl+,)"></button>
       </nav>
@@ -58,11 +64,35 @@
         </section>
         <section id="marks" hidden></section>
         <section id="history" hidden></section>
+        <section id="online" hidden>
+          <div class="side-head">
+            搜索范围
+            <div class="push"></div>
+            <button id="newSource" title="添加书源" data-icon="add"></button>
+          </div>
+          <div id="sourceList"></div>
+          <button id="manageSources"><i class="codicon codicon-settings-gear"></i>管理书源</button>
+          <div class="side-head">
+            搜索历史
+            <div class="push"></div>
+            <button id="clearQueries" title="清空搜索历史" data-icon="clear-all"></button>
+          </div>
+          <div id="queries"></div>
+          <div class="push"></div>
+          <button id="site"><i class="codicon codicon-link-external"></i>八零全站搜索（浏览器）</button>
+        </section>
         <div id="grip"></div>
       </aside>
       <main>
         <div id="tabs">
           <div id="tabList"></div>
+          <div id="onlineTab" class="tab active" hidden>
+            <i class="codicon codicon-globe blue"></i>在线书库<button
+              id="exitOnline"
+              data-icon="close"
+              title="返回阅读"
+            ></button>
+          </div>
           <div class="push"></div>
           <button data-act="play" data-icon="play" title="自动滚动 (F5)"></button>
           <button data-act="mark" data-icon="bookmark" title="切换书签 (Ctrl+D)"></button>
@@ -88,6 +118,35 @@
             <canvas></canvas>
             <div id="viewport"></div>
           </div>
+        </div>
+        <div id="catalog" hidden>
+          <div id="onlineNav">
+            <button id="browse">在线搜书</button>
+            <button id="tasks">下载管理 <span id="taskCount"></span></button>
+            <button id="sources">书源管理</button>
+          </div>
+          <div id="discovery">
+            <form id="onlineForm">
+              <select id="field" aria-label="搜索类型">
+                <option value="title">书名</option>
+                <option value="author">作者</option>
+              </select>
+              <input
+                id="keyword"
+                aria-label="在线搜索"
+                type="search"
+                maxlength="400"
+                placeholder="输入关键词，或粘贴八零书籍详情页网址"
+              />
+              <button class="primary" id="goSearch" type="submit">搜索</button>
+            </form>
+            <div id="scope"></div>
+            <div id="report" role="status"></div>
+            <div id="hits"></div>
+            <button id="moreBooks" hidden>加载下一页</button>
+          </div>
+          <div id="jobs" hidden></div>
+          <div id="providers" hidden></div>
         </div>
       </main>
     </div>

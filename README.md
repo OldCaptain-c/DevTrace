@@ -1,6 +1,61 @@
 # DevTrace
 
-Windows 离线 TXT 阅读器。双击 **release/DevTrace.exe** 启动。无需安装 Node 或 Electron，也不需要管理员权限。请保留整个 release 目录及其位置，程序从 EXE 所在目录向上两级定位 books，不要单独移动 EXE。
+Windows x64 TXT 阅读器，支持离线阅读和按需联网搜书。两种版本都不需要另装 Node 或 Electron。切换版本前请先退出正在运行的 DevTrace。
+
+- **安装版**：双击 `dist/DevTrace-Setup-2.1.0-x64.exe`，按中文向导安装，之后从桌面或开始菜单启动。分发时只需这个安装包。可从 Windows「设置 → 应用 → 已安装的应用」卸载。
+- **免安装版**：双击 `release/DevTrace.exe` 直接运行。请保留整个 release 目录及其位置，不要单独移动 EXE。
+
+安装包不含小说。安装版启动时优先使用桌面已有的 `books` 文件夹；如果不存在，会在系统「文档」中创建并使用 `DevTrace/books`。免安装版仍从 EXE 所在目录向上两级定位 books。点击左侧文件夹按钮可确认当前书库位置。书库与安装文件分开，卸载时保留书籍和用户数据。
+
+## 在线更新
+
+点击左下角向上箭头「检查更新」，或右上角「… → 检查更新」。程序查询 [GitHub Releases](https://github.com/OldCaptain-c/DevTrace/releases) 中标为 Latest 的正式版，不检查 main 分支、草稿或预发布版。2.0.0 没有此功能，需先手动安装一次新版。
+
+- 安装版默认在启动后检查一次，可在更新弹窗关闭。检查失败不影响阅读。发现新版时点击「下载更新」，下载后可关闭弹窗，准备好时再点「退出并安装」。普通退出不会自动安装。请先完成正在下载的书籍。
+- 免安装版和开发版默认手动检查，通过 GitHub 发布页获取新版本，不会覆盖原文件夹。
+- 检查仅访问 GitHub，不上传书籍、书源或阅读记录。下载时按所选版本的 `latest.yml` 校验 SHA-512，安装前再次核对文件大小及摘要。摘要用于校验文件完整性，不等同于发布者数字签名。
+
+### 发布新版本（维护者）
+
+1. 在工程根目录运行 `npm.cmd version patch --no-git-tag-version`（例如 2.1.0 → 2.1.1），执行 `npm.cmd test` 和 `npm.cmd run build:installer`，确认版本号与安装包一致。打包命令不会发布或推送。
+2. 提交并推送对应源码，在 GitHub 新建正式 Release，标签与版本一致（例如 `v2.1.1`），上传同次构建的 `dist/DevTrace-Setup-2.1.1-x64.exe` 和 `dist/latest.yml`，不要改名。可附带同名 `.exe.blockmap`，当前使用完整安装包。
+3. 设为最新正式版后发布。只推送代码、只打标签或只上传 EXE 均无法完成应用内升级。仓库及附件必须公开可读。
+
+## 在线书库
+
+1. 点击左侧地球图标（Ctrl+Shift+F），勾选书源，按书名或作者搜索。留空可浏览目录，点击标题查看详情。多源返回的同名同作者条目会合并，可在详情中选择来源。
+2. 八零电子书仅在公开书库目录页内筛选，**不是全站检索**。点击“加载下一页”逐页增加结果。搜不到时，点左下角“八零全站搜索（浏览器）”，在网站上手动搜索，把书籍详情页网址粘回搜索框，例如 `https://www.txt80.cc/wenxue/2017/07/txt6593.html`。无需粘贴下载地址。网站改版、下架或没有可用 TXT 直链时可能无法下载。
+3. 古腾堡计划通过 Gutendex 关键词检索，筛选有纯文本下载的条目。使用原文书名或作者名效果更好，例如 Pride and Prejudice。在线检索会将查询词发送到启用的 Gutendex；八零公开目录和自定义静态目录在本机筛选。不会上传本地书库或阅读记录。
+4. 点击“下载”，按 Ctrl+J 看进度、取消或重试。队列逐本下载，八零主线路失败时会尝试备用地址。仅下载有权获取的作品。每本书保存在 **books/Downloads/书名/书名.txt**，完成后自动入库，点击“阅读”即可。已有同名目录不会被覆盖。保留最近 100 条已完成记录；退出时未完成任务不续传。目录缓存 5 分钟，单本上限 32 MB，不解压 ZIP、CHM 或运行网页脚本。
+5. 按 Esc、点击书籍标签页或切回资源管理器返回本地阅读。下载在后台继续。本地阅读无需网络；如需离线使用，可关闭启动时检查更新。
+
+## 添加书源
+
+在“书源管理”中添加、编辑、启停、检测或删除书源。删除配置不会移除已下载的文件。两种内置适配器使用固定站点；其他网站需要提供符合下述格式的 **HTTPS 静态 JSON 目录**，不能直接填写任意小说网站首页或导入脚本式书源。
+
+目录示例（文件中的 TXT 地址相对于目录 URL 解析，必须同源）：
+
+```json
+{
+  "books": [
+    {"title":"示例书", "author":"示例作者", "url":"texts/sample.txt", "summary":"书籍简介", "size":"320 KB"}
+  ]
+}
+```
+
+目录也可以直接是数组。title 和 url 必填，最多 5000 项、3 MB。只接受 HTTPS 公网域名（IPv4、默认端口），下载文件以 .txt 结尾。自定义目录每页展示 50 条。
+
+“导入 JSON / 导出 JSON”操作的是**书源配置列表**，不是上面的书籍目录。配置示例：
+
+```json
+[
+  {"name":"八零电子书","kind":"txt80","enabled":true},
+  {"name":"古腾堡计划","kind":"gutenberg","enabled":true},
+  {"name":"个人书目","kind":"json","url":"https://example.org/books.json","enabled":false}
+]
+```
+
+上面的 example.org 是占位地址。导入按地址去重，新增项默认关闭，核对地址后再启用。配置文件最大 64 KB，最多 12 个书源。请勿在地址中填写令牌或私人凭据。
 
 ## 书库和章节
 
@@ -15,6 +70,7 @@ Windows 离线 TXT 阅读器。双击 **release/DevTrace.exe** 启动。无需�
 
 | 操作 | 快捷键 |
 | --- | --- |
+| 在线书库 / 下载管理 | Ctrl+Shift+F / Ctrl+J |
 | 搜书名、卷名或章节名 | Ctrl+P |
 | 全文搜索（最多展示前 150 个匹配段落） | Ctrl+F |
 | 百分比跳转 / 切换当前段书签 | Ctrl+G / Ctrl+D |
@@ -34,8 +90,18 @@ Windows x64，使用 Node.js 24 和 npm。源码在 src，核心解析逻辑在 
 npm.cmd ci
 npm.cmd start
 npm.cmd test
+npm.cmd run build:installer
 npm.cmd run build
 npm.cmd run e2e
 ```
 
-构建前关闭已运行的打包版本。build 将 Electron 运行时、应用源码及 Codicons 复制至 release，不包含小说。e2e 使用独立的临时用户配置启动打包版，通过 Playwright 检查交互和重启续读；依赖当前书库的两部原书。界面截图在 artifacts。
+建议构建前关闭已运行的打包版本。两种构建命令独立，按需选择：
+
+- `npm.cmd run build:installer` 使用 electron-builder 和 NSIS，生成 `dist/DevTrace-Setup-<版本>-x64.exe`。首次构建需要联网获取打包工具。未配置签名证书时，Windows 可能提示「未知发布者」。`dist/win-unpacked` 仅供调试，不是安装包。
+- `npm.cmd run build` 将 Electron 运行时、应用源码、运行依赖及 Codicons 复制至 release，生成免安装版。
+
+`npm.cmd run e2e` 使用独立的临时用户配置启动免安装版，通过 Playwright 检查交互和重启续读，依赖当前书库的两部原书。两种版本均构建后，可用 `npm.cmd run e2e -- release/DevTrace.exe dist/win-unpacked/DevTrace.exe` 验证从免安装版切到安装版的续读。界面截图在 artifacts。
+
+两种版本均构建后，可运行 `npm.cmd run e2e:updates`，用模拟的 GitHub 响应和临时缓存测试检查、下载及安装确认，不执行安装。
+
+可选的 `npm.cmd run e2e:online` 需要联网，会在系统临时目录使用打包后的应用资源和独立配置，实际检索并下载《红楼梦》和 Pride and Prejudice，验证入库、章节、阅读位置与书源配置，不写正式书库。外部目录内容会随时间变化。
