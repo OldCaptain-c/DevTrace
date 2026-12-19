@@ -27,7 +27,7 @@ test('volume titles are not confused with references or duplicated internal head
   )
   assert.deepEqual(parsed.chapters[1].lines, ['第一回中既将事情表明。'])
 })
-test('TXT80: title/author lookup, paging, public detail link and mirrors', async () => {
+test('TXT80: empty query uses the catalog; both public detail domains resolve to the same book', async () => {
   const requests = []
   const catalog = createSources(async (url) => {
     requests.push(url)
@@ -44,17 +44,68 @@ test('TXT80: title/author lookup, paging, public detail link and mirrors', async
       )
     throw Error('unexpected URL')
   })
-  const row = await catalog.search(eight, { query: '红楼' })
+  const row = await catalog.search(eight)
   assert.equal(row.more, true)
   assert.equal(row.items.length, 1)
-  assert.equal((await catalog.search(eight, { field: 'author', query: '曹雪芹' })).items.length, 1)
+  assert.equal((await catalog.search(eight)).items.length, 1)
   assert.equal(requests.length, 1)
   const { items } = await catalog.search(eight, {
     query: 'https://www.txt80.cc/wenxue/2017/07/txt6593.html',
   })
+  assert.deepEqual((await catalog.search(eight, {
+    query: 'https://www.txt02.com/wenxue/2017/07/txt6593.html',
+  })).items, items)
   assert.deepEqual((await catalog.resolve(items[0])).urls, ['https://d.txt80.la/d/file/down/8/abc.txt'])
   await assert.rejects(catalog.search(eight, { query: 'https://www.txt80.cc/e/search/index.php' }))
   assert.throws(() => parseMirrors('<a href="https://d.txt80.la/d/file/down/8/file.exe">下载到电脑</a>'))
+})
+test('TXT80 submits full-site title and author searches, isolates caches and follows result pages', async () => {
+  const calls = []
+  const row = (title, id) =>
+    '<div class="slist"><h4><a href="/junshi/txt' + id + '.html">《' + title +
+    '》全本TXT电子书下载</a></h4><p class="xm"><a href="/writer/1/">当年明月</a></p>' +
+    '<p class="l">小说大小：3.1 MB</p></div>'
+  const catalog = createSources(async (url, { form }) => {
+    calls.push(url)
+    if (form) {
+      assert.equal(url, 'https://www.txt80.cc/e/search/index.php')
+      const params = new URLSearchParams(form)
+      assert.equal(params.get('tbname'), 'download')
+      assert.equal(params.get('tempid'), '1')
+      if (params.get('show') === 'softwriter') {
+        assert.equal(params.get('keyboard'), '当年明月')
+        return response(row('明朝那些事儿', 27146))
+      }
+      assert.equal(params.get('show'), 'title')
+      assert.equal(params.get('keyboard'), '明朝那些事')
+      return response(row('明朝那些事儿', 27146) +
+        '<li><a href="/junshi/txt77.html">其他推荐</a></li>' +
+        '<a href="/e/search/result/index.php?page=1&amp;searchid=324">下一页</a>')
+    }
+    assert.equal(url, 'https://www.txt80.cc/e/search/result/index.php?page=1&searchid=324')
+    return response(row('明朝那些事续篇', 2))
+  })
+  const first = await catalog.search(eight, { query: '明朝那些事' })
+  assert.deepEqual(first.items.map((i) => [i.title, i.author, i.size]), [['明朝那些事儿', '当年明月', '3.1 MB']])
+  assert.equal(first.more, true)
+  assert.deepEqual(await catalog.search(eight, { query: '《明朝那些事》全本TXT电子书下载' }), first)
+  assert.equal(calls.length, 1)
+  assert.equal((await catalog.search(eight, { field: 'author', query: '当年明月' })).items.length, 1)
+  const second = await catalog.search(eight, { query: '明朝那些事', number: 2 })
+  assert.equal(second.more, false)
+  assert.equal(second.items[0].title, '明朝那些事续篇')
+  await assert.rejects(catalog.search(eight, { query: '其他查询', number: 2 }), /分页/)
+  assert.equal(calls.length, 3)
+})
+test('TXT80 distinguishes empty searches from error pages and refuses external pagination', async () => {
+  const search = (body) => createSources(async () => response('<body>' + body + '</body>'))
+    .search(eight, { query: '示例' })
+  assert.deepEqual(await search('<b>没有搜索到相关的内容</b>'), { items: [], more: false })
+  await assert.rejects(search('搜索间隔过短'), /频繁/)
+  await assert.rejects(search('验证码'), /验证/)
+  await assert.rejects(search('unexpected page'), /有效的搜索结果/)
+  await assert.rejects(search('<div class="slist"><h4><a href="/junshi/txt1.html">测试</a></h4></div>' +
+    '<a href="https://example.org/e/search/result/index.php?page=1&amp;searchid=9">下一页</a>'), /分页链接/)
 })
 test('custom catalogs: HTTPS, same origin, inert JSON, de-duplication', async () => {
   for (const url of [

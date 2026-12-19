@@ -1,6 +1,7 @@
 const { load } = require('cheerio/slim')
 const { read, webUrl } = require('./network.cjs')
 const base = 'https://www.txt80.cc'
+const siteOrigins = new Set([base, 'https://www.txt02.com'])
 const builtin = {
   txt80: base + '/all/',
   gutenberg: 'https://gutendex.com/books/',
@@ -39,16 +40,16 @@ function matches(book, q, field) {
     .split(/\s+/)
     .every((term) => value.includes(term))
 }
-function parseList(html) {
+function bookTitle(text) {
+  return text.trim().replace(/^《(.+)》(?:\s*全本TXT(?:小说|电子书)下载)?$/i, '$1')
+}
+function parseList(html, searchPage = 0) {
   const $ = load(html)
   const found = new Map()
   function add(a, container) {
     const path = a.attr('href')
     if (!detailPath.test(path) || found.has(path)) return
-    const title = a
-      .text()
-      .trim()
-      .replace(/^《(.+)》全本TXT小说下载$/i, '$1')
+    const title = bookTitle(a.text())
     const author = container.find('a[href*="/writer/"]').first().text()
     const summary = container
       .find('p:not(.xm):not(.l)')
@@ -60,6 +61,30 @@ function parseList(html) {
     if (title) found.set(path, { ...metadata(title, author, summary, size), path })
   }
   $('.slist').each((_, row) => add($(row).find('h4 a').first(), $(row)))
+  if (searchPage) {
+    // Search results have their own zero-based paging and a server-issued search ID.
+    // Never treat sidebar recommendations as matches or follow arbitrary page links.
+    if (!found.size) {
+      const message = $('body').text()
+      if (/没有搜索到相关的内容|系统搜索到约有\s*0\s*项/.test(message))
+        return { items: [], more: false }
+      if (/搜索间隔|过于频繁|秒后再|搜索时间间隔/.test(message))
+        throw Error('八零搜索过于频繁，请稍后重试')
+      if (/验证码|安全验证/.test(message)) throw Error('八零要求验证，请在浏览器中搜索并粘贴详情页网址')
+      throw Error('八零未返回有效的搜索结果，请稍后重试或使用详情页网址')
+    }
+    const link = $('a[href]').filter((_, a) => $(a).text().trim() === '下一页').first().attr('href')
+    let next
+    if (link) {
+      const url = webUrl(new URL(link, base))
+      const id = url.searchParams.get('searchid')
+      if (!siteOrigins.has(url.origin) || url.pathname !== '/e/search/result/index.php' ||
+          url.searchParams.get('page') !== String(searchPage) || !/^\d{1,16}$/.test(id))
+        throw Error('八零搜索分页链接无效，请重新搜索')
+      next = base + '/e/search/result/index.php?page=' + searchPage + '&searchid=' + id
+    }
+    return { items: [...found.values()].slice(0, 120), more: !!next, next }
+  }
   $('li a[href*="/txt"]').each((_, a) => add($(a), $(a).closest('li')))
   if (!found.size) throw Error('目录暂时不可用，或网站已改版')
   return { items: [...found.values()], more: !!$('#splitpage .next a').length }
@@ -126,6 +151,31 @@ function jsonCatalog(data, source) {
 
 function createSources(get = read) {
   const cache = new Map()
+  const searches = new Map()
+  async function searchSite(query, field, number, fresh, signal) {
+    const keyword = field === 'author' ? query : bookTitle(query)
+    const show = field === 'author' ? 'softwriter' : 'title'
+    const key = (page) => JSON.stringify([show, keyword, page])
+    const cached = (page) => {
+      const entry = searches.get(key(page))
+      return entry && Date.now() - entry.time < 300000 ? entry.data : null
+    }
+    const hit = cached(number)
+    if (hit && !fresh) return hit
+    let url = base + '/e/search/index.php'
+    let form
+    if (number === 1) {
+      form = new URLSearchParams({ show, keyboard: keyword, tbname: 'download', tempid: '1' }).toString()
+    } else {
+      url = cached(number - 1)?.next
+      if (!url) throw Error('八零搜索分页已过期，请重新搜索')
+    }
+    const response = await get(url, { signal, form })
+    const data = parseList(response.bytes.toString('utf8'), number)
+    if (searches.size >= 24) searches.delete(searches.keys().next().value)
+    searches.set(key(number), { time: Date.now(), data })
+    return data
+  }
   async function page(url, signal, fresh = false) {
     const hit = cache.get(url)
     if (!fresh && hit && Date.now() - hit.time < 300000) return hit.html
@@ -146,12 +196,13 @@ function createSources(get = read) {
     if (/^https?:\/\//i.test(q)) {
       if (s.kind !== 'txt80') return { items: [], more: false }
       const u = webUrl(q)
-      if (u.origin !== base || !detailPath.test(u.pathname))
-        throw Error('请粘贴 www.txt80.cc 的 HTTPS 书籍详情页链接')
+      if (!siteOrigins.has(u.origin) || !detailPath.test(u.pathname))
+        throw Error('请粘贴 www.txt80.cc 或 www.txt02.com 的 HTTPS 书籍详情页链接')
       return { items: [await detail({ path: u.pathname }, signal)], more: false }
     }
     let data
     if (s.kind === 'txt80') {
+      if (q) return searchSite(q, field, number, fresh, signal)
       const url = s.url + (number === 1 ? '' : 'index_' + number + '.html')
       data = parseList(await page(url, signal, fresh))
     } else {

@@ -7,12 +7,14 @@ const assert = require('node:assert/strict')
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devtrace-online-'))
 const project = path.join(root, 'DevTrace')
 const profile = path.join(project, '.profile')
-fs.cpSync(path.resolve('release/resources/app'), project, { recursive: true })
+const searchOnly = process.argv.includes('--search-only')
+if (!searchOnly) fs.cpSync(path.resolve('release/resources/app'), project, { recursive: true })
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE
 async function run(fn) {
   const app = await _electron.launch({
-    args: [project, '--user-data-dir=' + profile],
+    executablePath: searchOnly ? path.resolve('dist/win-unpacked/DevTrace.exe') : undefined,
+    args: [...(searchOnly ? [] : [project]), '--user-data-dir=' + profile],
     env,
     timeout: 20000,
   })
@@ -25,7 +27,7 @@ async function run(fn) {
   })
   const snap = (name) => p.screenshot({ path: 'artifacts/' + name + '.png' })
   try {
-    await p.locator('#books .root').waitFor()
+    await p.locator('[data-panel=online]').waitFor()
     await fn(p, snap, app)
     assert.deepEqual(errors, [])
   } catch (e) {
@@ -36,7 +38,37 @@ async function run(fn) {
     await app.close()
   }
 }
+async function verifySearch(p, snap) {
+  await p.click('[data-panel=online]')
+  await p.getByLabel(/古腾堡计划/).uncheck()
+  const search = async (q, field = 'title') => {
+    await p.selectOption('#field', field)
+    await p.fill('#keyword', q)
+    await p.press('#keyword', 'Enter')
+    await p.locator('#report').filter({ hasText: '八零电子书' }).waitFor()
+    console.log(q, await p.locator('#report').innerText())
+  }
+  const ming = p.getByRole('button', { name: '明朝那些事儿', exact: true }).and(p.locator('.bookInfo'))
+  await search('明朝那些事儿')
+  await ming.waitFor()
+  await snap('search-ming')
+  await ming.click()
+  await p.locator('dialog .metadata').filter({ hasText: '当年明月' }).waitFor()
+  await p.keyboard.press('Escape')
+  await search('当年明月', 'author')
+  await ming.waitFor()
+  await search('红楼梦')
+  await p.locator('#hits .bookInfo').filter({ hasText: '曹雪芹' }).first().waitFor()
+  await snap('search-honglou')
+  await search('明朝')
+  const count = await p.locator('#hits .bookInfo').count()
+  await p.click('#moreBooks')
+  await p.locator('#report').filter({ hasText: /第 2 页.*八零电子书/ }).waitFor()
+  assert.ok((await p.locator('#hits .bookInfo').count()) > count)
+  console.log('Full-site title, details, author, partial matches and second page OK')
+}
 async function verify() {
+  if (searchOnly) return run(verifySearch)
   console.log('Isolated library:', root)
   await run(async (p, snap, app) => {
     await p.click('[data-panel=online]')
@@ -54,7 +86,7 @@ async function verify() {
     await p.press('#keyword', 'Enter')
     await p.locator('#hits .bookInfo').filter({ hasText: '红楼梦' }).first().waitFor()
     await snap('online')
-    await p.click('#hits .bookInfo')
+    await p.locator('#hits .bookInfo').filter({ hasText: '脂砚斋批本' }).first().click()
     await p.locator('dialog .metadata').filter({ hasText: '曹雪芹' }).waitFor()
     await p.click('dialog .primary')
     await p.keyboard.press('Control+j')

@@ -2,7 +2,7 @@
   "name": "devtrace",
   "productName": "DevTrace",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "本地 TXT 阅读与在线书库",
   "main": "src/main.cjs",
   "scripts": {

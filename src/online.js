@@ -4,7 +4,7 @@ const onlineUI = (() => {
     { kind: 'txt80', name: '八零电子书', url: 'https://www.txt80.cc/all/', enabled: true },
     { kind: 'gutenberg', name: '古腾堡计划', url: 'https://gutendex.com/books/', enabled: true },
   ]
-  const kinds = { txt80: '八零公开目录', gutenberg: 'Gutendex API', json: 'JSON 目录' }
+  const kinds = { txt80: '八零全站搜索', gutenberg: 'Gutendex API', json: 'JSON 目录' }
   const keyword = $('#keyword'),
     field = $('#field'),
     hits = $('#hits'),
@@ -102,7 +102,7 @@ const onlineUI = (() => {
     }
     if (!config.sources.length) list.append(el('div', 'hint', '请添加书源'))
     $('#scope').textContent = config.sources.some((s) => s.enabled && s.kind === 'txt80')
-      ? '八零仅检索已加载的目录页。全站搜索请在浏览器中完成，再粘贴书籍详情页链接。'
+      ? '八零支持按书名或作者全站搜索，留空浏览目录。也可粘贴书籍详情页网址。'
       : '搜索已勾选的书源，下载仅限你有权获取的 TXT。'
   }
   function changed() {
@@ -117,6 +117,7 @@ const onlineUI = (() => {
     if (!current?.busy) return
     for (const id of current.ids) api.cancel(id)
     current.busy = false
+    current.stopped = true
     current.messages.push('已停止搜索')
     current.pending = []
     results()
@@ -156,6 +157,7 @@ const onlineUI = (() => {
     state.busy = true
     state.number++
     state.messages = []
+    state.failures = 0
     state.ids = []
     const batch = state.pending
     state.pending = []
@@ -182,7 +184,10 @@ const onlineUI = (() => {
           }
           state.messages.push(s.name + ' ' + data.items.length + ' 条')
         } catch (e) {
-          if (state === current && state.busy) state.messages.push(s.name + '：' + e.message)
+          if (state === current && state.busy) {
+            state.failures++
+            state.messages.push(s.name + '：' + e.message)
+          }
         }
         if (state === current) results()
       }),
@@ -224,8 +229,12 @@ const onlineUI = (() => {
       hits.append(intro)
       return
     }
-    if (!rows.length && !busy)
-      hits.append(el('div', 'hint', '本次没有匹配的书籍。可以换个关键词、检查书源或加载下一页。'))
+    if (!rows.length && !busy && current.number && !current.stopped) {
+      const hint = current.failures
+        ? '有书源请求失败，搜索结果不完整。请查看上方提示，或在书源管理中检测后重试。'
+        : '没有匹配的书籍。请尝试更短的关键词或切换到作者搜索。'
+      hits.append(el('div', 'hint', hint))
+    }
     for (const row of rows) {
       const item = row.variants[0]
       const line = el('div', 'catalogLine')
